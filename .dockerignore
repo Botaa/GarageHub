@@ -1,0 +1,10 @@
+.git
+.dotnet-cli
+.env
+**/bin
+**/obj
+**/node_modules
+**/dist
+**/.cache
+TestResults
+coverage

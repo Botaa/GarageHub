@@ -1,0 +1,325 @@
+:root {
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #172033;
+  background: #f5f7fb;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.app-shell {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  min-height: 100vh;
+}
+
+.sidebar {
+  padding: 2rem 1.25rem;
+  color: #f8fafc;
+  background: #172033;
+}
+
+.sidebar nav {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 2rem;
+}
+
+.content {
+  padding: 2rem;
+  min-width: 0;
+}
+
+.card,
+.login-card {
+  padding: 1.5rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 1rem;
+  background: #ffffff;
+  box-shadow: 0 12px 32px rgb(15 23 42 / 6%);
+}
+
+.login-page {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  padding: 1.5rem;
+}
+
+.login-card {
+  width: min(100%, 420px);
+}
+
+.login-card form {
+  display: grid;
+  gap: 1rem;
+}
+
+.login-card label {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.login-card input,
+.login-card button {
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+}
+
+.pwa-toast {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 1000;
+  width: min(360px, calc(100vw - 2rem));
+  padding: 1rem;
+  border: 1px solid #334155;
+  border-radius: 0.75rem;
+  color: #f8fafc;
+  background: #172033;
+  box-shadow: 0 16px 40px rgb(15 23 42 / 25%);
+}
+
+.pwa-toast p {
+  margin: 0 0 0.75rem;
+}
+
+.pwa-toast__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.pwa-toast button {
+  padding: 0.55rem 0.85rem;
+  border: 0;
+  border-radius: 0.45rem;
+  color: #ffffff;
+  background: #2563eb;
+  cursor: pointer;
+}
+
+.pwa-toast button.secondary {
+  color: #e2e8f0;
+  background: #334155;
+}
+
+.page-stack {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.page-header h1,
+.card h2 {
+  margin-top: 0;
+}
+
+.eyebrow {
+  margin: 0 0 0.35rem;
+  color: #2563eb;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.muted {
+  color: #64748b;
+}
+
+.button {
+  padding: 0.7rem 1rem;
+  border: 0;
+  border-radius: 0.5rem;
+  color: #ffffff;
+  background: #2563eb;
+  cursor: pointer;
+}
+
+.button.secondary {
+  color: #1e293b;
+  background: #e2e8f0;
+}
+
+.button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.customer-form,
+.vehicle-form,
+.form-grid {
+  display: grid;
+  gap: 1rem;
+}
+
+.form-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.customer-form label,
+.vehicle-form label {
+  display: grid;
+  gap: 0.35rem;
+  color: #334155;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.customer-form input,
+.customer-form textarea,
+.customer-form select,
+.vehicle-form input,
+.vehicle-form textarea,
+.vehicle-form select,
+.vehicle-filters select,
+.search-bar input {
+  width: 100%;
+  padding: 0.72rem 0.8rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.5rem;
+  color: #172033;
+  background: #ffffff;
+}
+
+.customer-form small,
+.vehicle-form small,
+.error-message {
+  color: #b91c1c;
+}
+
+.wide-field {
+  grid-column: 1 / -1;
+}
+
+.form-actions,
+.search-bar,
+.pagination,
+.pagination > div {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.form-actions {
+  justify-content: flex-end;
+}
+
+.search-bar input {
+  flex: 1;
+}
+
+.vehicle-filters select {
+  min-width: 190px;
+}
+
+.info-message {
+  margin: 0;
+  padding: 0.9rem 1rem;
+  border: 1px solid #bfdbfe;
+  border-radius: 0.75rem;
+  color: #1e40af;
+  background: #eff6ff;
+}
+
+.table-scroll {
+  overflow-x: auto;
+  margin-top: 1rem;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 0.85rem;
+  border-bottom: 1px solid #e2e8f0;
+  text-align: left;
+}
+
+th {
+  color: #64748b;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.pagination {
+  justify-content: space-between;
+  margin-top: 1rem;
+}
+
+.empty-state {
+  padding: 3rem 1rem;
+  text-align: center;
+}
+
+.login-card input {
+  border: 1px solid #cbd5e1;
+}
+
+.login-card button {
+  border: 0;
+  color: #ffffff;
+  background: #2563eb;
+  cursor: pointer;
+}
+
+@media (max-width: 720px) {
+  .app-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .sidebar {
+    padding: 1rem;
+  }
+
+  .sidebar nav {
+    grid-template-columns: repeat(2, 1fr);
+    margin-top: 1rem;
+  }
+
+  .page-header,
+  .pagination,
+  .vehicle-filters {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .wide-field {
+    grid-column: auto;
+  }
+}

@@ -1,0 +1,81 @@
+@GarageHub.API_HostAddress = http://localhost:8080
+@customerId = 00000000-0000-0000-0000-000000000000
+
+GET {{GarageHub.API_HostAddress}}/health
+Accept: application/json
+
+###
+
+GET {{GarageHub.API_HostAddress}}/api/customers?page=1&pageSize=20&search=
+Accept: application/json
+
+###
+
+POST {{GarageHub.API_HostAddress}}/api/customers
+Content-Type: application/json
+
+{
+  "firstName": "Elek",
+  "lastName": "Teszt",
+  "email": "teszt.elek@example.com",
+  "phone": "+36301234567",
+  "postalCode": "1111",
+  "city": "Budapest",
+  "addressLine": "Teszt utca 1.",
+  "notes": "Első GarageHub ügyfél"
+}
+
+###
+
+GET {{GarageHub.API_HostAddress}}/api/customers/{{customerId}}
+Accept: application/json
+
+###
+
+PUT {{GarageHub.API_HostAddress}}/api/customers/{{customerId}}
+Content-Type: application/json
+
+{
+  "firstName": "Elek",
+  "lastName": "Teszt",
+  "email": "teszt.elek@example.com",
+  "phone": "+36307654321",
+  "postalCode": "1111",
+  "city": "Budapest",
+  "addressLine": "Teszt utca 2.",
+  "notes": "Frissített ügyfél"
+}
+
+###
+
+DELETE {{GarageHub.API_HostAddress}}/api/customers/{{customerId}}
+
+###
+
+GET {{GarageHub.API_HostAddress}}/api/vehicles?page=1&pageSize=20&search=&customerId=
+Accept: application/json
+
+###
+
+POST {{GarageHub.API_HostAddress}}/api/vehicles
+Content-Type: application/json
+
+{
+  "customerId": "{{customerId}}",
+  "licensePlate": "ABC-123",
+  "vin": "WVWZZZ1JZXW000001",
+  "make": "Volkswagen",
+  "model": "Golf",
+  "year": 2016,
+  "mileage": 185000,
+  "fuelType": "Dízel",
+  "engineCode": "CFFB",
+  "notes": "Olajfogyasztásra figyelni"
+}
+
+###
+
+GET {{GarageHub.API_HostAddress}}/api/customers/{{customerId}}/vehicles
+Accept: application/json
+
+###
