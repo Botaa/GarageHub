@@ -4,10 +4,13 @@ import { getCustomers } from '../../customers/api/customersApi'
 import { createVehicle, getVehicles } from '../api/vehiclesApi'
 import { VehicleForm } from '../components/VehicleForm'
 import type { VehicleInput } from '../types'
+import { useAuth } from '../../auth/useAuth'
 
 const pageSize = 10
 
 export function VehiclesPage() {
+  const { session } = useAuth()
+  const canWrite = session?.user.role !== 'Mechanic'
   const queryClient = useQueryClient()
   const [page, setPage] = useState(1)
   const [searchInput, setSearchInput] = useState('')
@@ -18,6 +21,7 @@ export function VehiclesPage() {
   const customersQuery = useQuery({
     queryKey: ['customers', 'vehicle-options'],
     queryFn: () => getCustomers({ page: 1, pageSize: 100, search: '' }),
+    enabled: canWrite,
   })
 
   const vehiclesQuery = useQuery({
@@ -59,17 +63,19 @@ export function VehiclesPage() {
           <h1>Járművek</h1>
           <p className="muted">Ügyfelekhez rendelt autók és alapvető szervizadatok.</p>
         </div>
-        <button
-          type="button"
-          className="button"
-          disabled={customersQuery.isLoading || customers.length === 0}
-          onClick={() => setIsFormOpen(true)}
-        >
-          Új jármű
-        </button>
+        {canWrite && (
+          <button
+            type="button"
+            className="button"
+            disabled={customersQuery.isLoading || customers.length === 0}
+            onClick={() => setIsFormOpen(true)}
+          >
+            Új jármű
+          </button>
+        )}
       </header>
 
-      {!customersQuery.isLoading && customers.length === 0 && (
+      {canWrite && !customersQuery.isLoading && customers.length === 0 && (
         <p className="info-message">Jármű felvételéhez előbb hozz létre legalább egy ügyfelet.</p>
       )}
 

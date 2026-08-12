@@ -23,7 +23,20 @@ docker compose up --build
 - API health check: <http://localhost:8080/health>
 - pgAdmin: <http://localhost:5050>
 
-In Development, the API automatically applies pending EF Core migrations. Customer and Vehicle management are available at `/customers` and `/vehicles`, with matching `/api/customers` and `/api/vehicles` endpoints.
+The local development seed creates an administrator when no account exists:
+
+- Email: `admin@garagehub.local`
+- Password: `GarageHub123!`
+
+When `SEED_DEMO_USERS=true`, the same local-only password is also assigned to:
+
+- `manager@garagehub.local`
+- `receptionist@garagehub.local`
+- `mechanic@garagehub.local`
+
+Override these values with `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` in `.env`. Disable demo accounts with `SEED_DEMO_USERS=false`. Always replace the development JWT secret and seed password outside local development.
+
+In Development, the API automatically applies pending EF Core migrations. Sign in at `/login`; Customer, Vehicle, Appointment, Work Order, Inventory, Invoice and Admin User management are available through role-protected pages and API endpoints. Inventory includes suppliers, low-stock alerts, audited stock movements and transactional part usage on work orders. Draft invoices can be generated from priced work orders, issued, marked as paid or cancelled, and printed from the browser. Redis caches customer-list and low-stock queries with short TTLs and mutation-driven invalidation; cache outages fall back to PostgreSQL without taking the API offline. Authenticated employees can use the persistent floating workshop chat, while SignalR pushes chat messages, work-order changes, dashboard refreshes and in-app notifications in real time. The dashboard adapts its statistics, schedule, workload and financial views to each employee role. Hangfire persists background jobs in PostgreSQL, queues ready-for-pickup email mocks, and schedules daily reports and service reminders; its dashboard is available only to administrators through the application.
 
 ### Backend without Docker
 

@@ -12,5 +12,7 @@ public static class DatabaseExtensions
         await using var scope = services.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<GarageHubDbContext>();
         await dbContext.Database.MigrateAsync(cancellationToken);
+        var seeder = scope.ServiceProvider.GetRequiredService<DatabaseSeeder>();
+        await seeder.SeedAsync(cancellationToken);
     }
 }

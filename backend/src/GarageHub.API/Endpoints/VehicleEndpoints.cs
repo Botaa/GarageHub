@@ -1,5 +1,6 @@
 using GarageHub.Application.Vehicles;
 using GarageHub.Contracts.Vehicles;
+using GarageHub.API.Auth;
 
 namespace GarageHub.API.Endpoints;
 
@@ -7,7 +8,8 @@ internal static class VehicleEndpoints
 {
     public static IEndpointRouteBuilder MapVehicleEndpoints(this IEndpointRouteBuilder endpoints)
     {
-        var group = endpoints.MapGroup("/api/vehicles").WithTags("Vehicles");
+        var group = endpoints.MapGroup("/api/vehicles")
+            .WithTags("Vehicles");
 
         group.MapGet("/", async (
             int? page,
@@ -21,13 +23,15 @@ internal static class VehicleEndpoints
                 pageSize ?? 20,
                 search,
                 customerId,
-                cancellationToken)));
+                cancellationToken)))
+            .RequireAuthorization(AuthorizationPolicies.VehicleRead);
 
         group.MapGet("/{id:guid}", async (
             Guid id,
             IVehicleService service,
             CancellationToken cancellationToken) =>
-            Results.Ok(await service.GetByIdAsync(id, cancellationToken)));
+            Results.Ok(await service.GetByIdAsync(id, cancellationToken)))
+            .RequireAuthorization(AuthorizationPolicies.VehicleRead);
 
         group.MapPost("/", async (
             CreateVehicleRequest request,
@@ -36,7 +40,7 @@ internal static class VehicleEndpoints
         {
             var id = await service.CreateAsync(request, cancellationToken);
             return Results.Created($"/api/vehicles/{id}", new CreatedVehicleResponse(id));
-        });
+        }).RequireAuthorization(AuthorizationPolicies.VehicleWrite);
 
         group.MapPut("/{id:guid}", async (
             Guid id,
@@ -46,7 +50,7 @@ internal static class VehicleEndpoints
         {
             await service.UpdateAsync(id, request, cancellationToken);
             return Results.NoContent();
-        });
+        }).RequireAuthorization(AuthorizationPolicies.VehicleWrite);
 
         group.MapDelete("/{id:guid}", async (
             Guid id,
@@ -55,7 +59,7 @@ internal static class VehicleEndpoints
         {
             await service.ArchiveAsync(id, cancellationToken);
             return Results.NoContent();
-        });
+        }).RequireAuthorization(AuthorizationPolicies.VehicleWrite);
 
         endpoints.MapGet("/api/customers/{customerId:guid}/vehicles", async (
             Guid customerId,
@@ -69,7 +73,8 @@ internal static class VehicleEndpoints
                 null,
                 customerId,
                 cancellationToken)))
-            .WithTags("Vehicles");
+            .WithTags("Vehicles")
+            .RequireAuthorization(AuthorizationPolicies.VehicleRead);
 
         return endpoints;
     }

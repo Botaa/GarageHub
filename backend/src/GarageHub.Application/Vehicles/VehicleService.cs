@@ -1,4 +1,5 @@
 using FluentValidation;
+using GarageHub.Application.Common.Caching;
 using GarageHub.Application.Common.Exceptions;
 using GarageHub.Application.Customers;
 using GarageHub.Contracts.Common;
@@ -10,6 +11,7 @@ namespace GarageHub.Application.Vehicles;
 internal sealed class VehicleService(
     IVehicleRepository repository,
     ICustomerRepository customerRepository,
+    ICacheService cache,
     IValidator<CreateVehicleRequest> createValidator,
     IValidator<UpdateVehicleRequest> updateValidator) : IVehicleService
 {
@@ -58,6 +60,7 @@ internal sealed class VehicleService(
 
         await repository.AddAsync(vehicle, cancellationToken);
         await repository.SaveChangesAsync(cancellationToken);
+        await cache.RemoveAsync(CacheKeys.CustomerListVersion, cancellationToken);
         return vehicle.Id;
     }
 
@@ -84,6 +87,7 @@ internal sealed class VehicleService(
             request.Notes);
 
         await repository.SaveChangesAsync(cancellationToken);
+        await cache.RemoveAsync(CacheKeys.CustomerListVersion, cancellationToken);
     }
 
     public async Task ArchiveAsync(Guid id, CancellationToken cancellationToken)
@@ -91,6 +95,7 @@ internal sealed class VehicleService(
         var vehicle = await GetRequiredVehicleAsync(id, cancellationToken);
         vehicle.Archive();
         await repository.SaveChangesAsync(cancellationToken);
+        await cache.RemoveAsync(CacheKeys.CustomerListVersion, cancellationToken);
     }
 
     private async Task EnsureCustomerExistsAsync(Guid customerId, CancellationToken cancellationToken)

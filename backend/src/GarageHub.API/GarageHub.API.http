@@ -1,18 +1,123 @@
 @GarageHub.API_HostAddress = http://localhost:8080
 @customerId = 00000000-0000-0000-0000-000000000000
+@accessToken = paste-access-token-here
+@refreshToken = paste-refresh-token-here
+@vehicleId = 00000000-0000-0000-0000-000000000000
+@appointmentId = 00000000-0000-0000-0000-000000000000
 
 GET {{GarageHub.API_HostAddress}}/health
 Accept: application/json
 
 ###
 
+GET {{GarageHub.API_HostAddress}}/api/inventory-items?page=1&pageSize=50&lowStockOnly=false
+Authorization: Bearer {{accessToken}}
+
+###
+
+POST {{GarageHub.API_HostAddress}}/api/suppliers
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "name": "Demo Parts Kft.",
+  "email": "parts@example.com",
+  "phoneNumber": null,
+  "address": null,
+  "notes": null
+}
+
+###
+
+POST {{GarageHub.API_HostAddress}}/api/inventory-items
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "supplierId": null,
+  "name": "Olajszűrő",
+  "partNumber": "OF-001",
+  "category": "Szűrő",
+  "purchasePrice": 2500,
+  "sellingPrice": 4500,
+  "quantityOnHand": 10,
+  "minimumQuantity": 3,
+  "location": "A-12"
+}
+
+###
+
+POST {{GarageHub.API_HostAddress}}/api/inventory-items/{{inventoryItemId}}/stock-movements
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "type": "Purchase",
+  "quantity": 5,
+  "reason": "Beszerzés"
+}
+
+###
+
+POST {{GarageHub.API_HostAddress}}/api/work-orders/{{workOrderId}}/items
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "inventoryItemId": "{{inventoryItemId}}",
+  "quantity": 1
+}
+
+###
+
+POST {{GarageHub.API_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@garagehub.local",
+  "password": "GarageHub123!"
+}
+
+###
+
+POST {{GarageHub.API_HostAddress}}/api/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "{{refreshToken}}"
+}
+
+###
+
+GET {{GarageHub.API_HostAddress}}/api/users
+Accept: application/json
+Authorization: Bearer {{accessToken}}
+
+###
+
+POST {{GarageHub.API_HostAddress}}/api/users
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "email": "mechanic@example.com",
+  "password": "GarageHub123!",
+  "firstName": "Test",
+  "lastName": "Mechanic",
+  "role": "Mechanic"
+}
+
+###
+
 GET {{GarageHub.API_HostAddress}}/api/customers?page=1&pageSize=20&search=
 Accept: application/json
+Authorization: Bearer {{accessToken}}
 
 ###
 
 POST {{GarageHub.API_HostAddress}}/api/customers
 Content-Type: application/json
+Authorization: Bearer {{accessToken}}
 
 {
   "firstName": "Elek",
@@ -29,11 +134,13 @@ Content-Type: application/json
 
 GET {{GarageHub.API_HostAddress}}/api/customers/{{customerId}}
 Accept: application/json
+Authorization: Bearer {{accessToken}}
 
 ###
 
 PUT {{GarageHub.API_HostAddress}}/api/customers/{{customerId}}
 Content-Type: application/json
+Authorization: Bearer {{accessToken}}
 
 {
   "firstName": "Elek",
@@ -49,16 +156,19 @@ Content-Type: application/json
 ###
 
 DELETE {{GarageHub.API_HostAddress}}/api/customers/{{customerId}}
+Authorization: Bearer {{accessToken}}
 
 ###
 
 GET {{GarageHub.API_HostAddress}}/api/vehicles?page=1&pageSize=20&search=&customerId=
 Accept: application/json
+Authorization: Bearer {{accessToken}}
 
 ###
 
 POST {{GarageHub.API_HostAddress}}/api/vehicles
 Content-Type: application/json
+Authorization: Bearer {{accessToken}}
 
 {
   "customerId": "{{customerId}}",
@@ -77,5 +187,155 @@ Content-Type: application/json
 
 GET {{GarageHub.API_HostAddress}}/api/customers/{{customerId}}/vehicles
 Accept: application/json
+Authorization: Bearer {{accessToken}}
+
+###
+
+POST {{GarageHub.API_HostAddress}}/api/auth/logout
+Content-Type: application/json
+
+{
+  "refreshToken": "{{refreshToken}}"
+}
+
+###
+
+GET {{GarageHub.API_HostAddress}}/api/appointments?page=1&pageSize=50&status=Requested
+Accept: application/json
+Authorization: Bearer {{accessToken}}
+
+###
+
+POST {{GarageHub.API_HostAddress}}/api/appointments
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "customerId": "{{customerId}}",
+  "vehicleId": "{{vehicleId}}",
+  "scheduledStart": "2026-12-01T09:00:00Z",
+  "estimatedDurationMinutes": 60,
+  "problemDescription": "Fékellenőrzés",
+  "notes": "Az ügyfél megvárja"
+}
+
+###
+
+PATCH {{GarageHub.API_HostAddress}}/api/appointments/{{appointmentId}}/status
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "status": "Confirmed"
+}
+
+###
+
+GET {{GarageHub.API_HostAddress}}/api/work-orders?page=1&pageSize=50
+Authorization: Bearer {{accessToken}}
+
+###
+
+POST {{GarageHub.API_HostAddress}}/api/work-orders
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "appointmentId": "{{appointmentId}}",
+  "assignedMechanicId": null,
+  "mileageAtService": 125000
+}
+
+###
+
+PUT {{GarageHub.API_HostAddress}}/api/work-orders/{{workOrderId}}
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "assignedMechanicId": null,
+  "reportedIssue": "Kopogó hang az első futóműből",
+  "diagnosis": "Bal első stabilizátorpálca kopott",
+  "workPerformed": "Stabilizátorpálca cseréje",
+  "mileageAtService": 125000,
+  "laborHours": 1.5,
+  "laborRate": 18000,
+  "partsTotal": 14500
+}
+
+###
+
+PATCH {{GarageHub.API_HostAddress}}/api/work-orders/{{workOrderId}}/status
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "status": "InRepair"
+}
+
+###
+
+POST {{GarageHub.API_HostAddress}}/api/work-orders/{{workOrderId}}/invoice
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "vatRate": 27
+}
+
+###
+
+GET {{GarageHub.API_HostAddress}}/api/invoices?page=1&pageSize=50&status=Draft&search=
+Authorization: Bearer {{accessToken}}
+
+###
+
+GET {{GarageHub.API_HostAddress}}/api/invoices/{{invoiceId}}
+Authorization: Bearer {{accessToken}}
+
+###
+
+PATCH {{GarageHub.API_HostAddress}}/api/invoices/{{invoiceId}}/status
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "status": "Issued"
+}
+
+###
+
+GET {{GarageHub.API_HostAddress}}/api/chat/messages?take=50
+Authorization: Bearer {{accessToken}}
+
+###
+
+POST {{GarageHub.API_HostAddress}}/api/chat/messages
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "content": "Sziasztok, ez egy műhelychat tesztüzenet."
+}
+
+###
+
+GET {{GarageHub.API_HostAddress}}/api/dashboard
+Authorization: Bearer {{accessToken}}
+
+###
+
+POST {{GarageHub.API_HostAddress}}/api/background-jobs/daily-report
+Authorization: Bearer {{accessToken}}
+
+###
+
+POST {{GarageHub.API_HostAddress}}/api/background-jobs/service-reminders
+Authorization: Bearer {{accessToken}}
+
+###
+
+POST {{GarageHub.API_HostAddress}}/api/background-jobs/dashboard-session
+Authorization: Bearer {{accessToken}}
 
 ###

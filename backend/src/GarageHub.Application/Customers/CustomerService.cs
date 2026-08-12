@@ -1,4 +1,5 @@
 using FluentValidation;
+using GarageHub.Application.Common.Caching;
 using GarageHub.Application.Common.Exceptions;
 using GarageHub.Contracts.Common;
 using GarageHub.Contracts.Customers;
@@ -8,6 +9,7 @@ namespace GarageHub.Application.Customers;
 
 internal sealed class CustomerService(
     ICustomerRepository repository,
+    ICacheService cache,
     IValidator<CreateCustomerRequest> createValidator,
     IValidator<UpdateCustomerRequest> updateValidator) : ICustomerService
 {
@@ -20,26 +22,13 @@ internal sealed class CustomerService(
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 100);
 
-        var (items, totalCount) = await repository.GetPageAsync(
-            page,
-            pageSize,
-            search,
+        var version = await CachePolicy.GetVersionAsync(cache, CacheKeys.CustomerListVersion, cancellationToken);
+        var key = CacheKeys.CustomerPage(version, page, pageSize, search);
+        return await cache.GetOrCreateAsync(
+            key,
+            token => LoadPageAsync(page, pageSize, search, token),
+            CachePolicy.CustomerListExpiration,
             cancellationToken);
-
-        var responses = items.Select(customer => new CustomerListItemResponse(
-            customer.Id,
-            customer.FirstName,
-            customer.LastName,
-            customer.Email,
-            customer.PhoneNumber,
-            customer.Vehicles.Count)).ToArray();
-
-        return new PagedResponse<CustomerListItemResponse>(
-            responses,
-            page,
-            pageSize,
-            totalCount,
-            (int)Math.Ceiling(totalCount / (double)pageSize));
     }
 
     public async Task<CustomerResponse> GetByIdAsync(Guid id, CancellationToken cancellationToken)
@@ -66,6 +55,7 @@ internal sealed class CustomerService(
 
         await repository.AddAsync(customer, cancellationToken);
         await repository.SaveChangesAsync(cancellationToken);
+        await cache.RemoveAsync(CacheKeys.CustomerListVersion, cancellationToken);
         return customer.Id;
     }
 
@@ -88,6 +78,7 @@ internal sealed class CustomerService(
             request.Notes);
 
         await repository.SaveChangesAsync(cancellationToken);
+        await cache.RemoveAsync(CacheKeys.CustomerListVersion, cancellationToken);
     }
 
     public async Task ArchiveAsync(Guid id, CancellationToken cancellationToken)
@@ -95,6 +86,30 @@ internal sealed class CustomerService(
         var customer = await GetRequiredCustomerAsync(id, cancellationToken);
         customer.Archive();
         await repository.SaveChangesAsync(cancellationToken);
+        await cache.RemoveAsync(CacheKeys.CustomerListVersion, cancellationToken);
+    }
+
+    private async Task<PagedResponse<CustomerListItemResponse>> LoadPageAsync(
+        int page,
+        int pageSize,
+        string? search,
+        CancellationToken cancellationToken)
+    {
+        var (items, totalCount) = await repository.GetPageAsync(page, pageSize, search, cancellationToken);
+        var responses = items.Select(customer => new CustomerListItemResponse(
+            customer.Id,
+            customer.FirstName,
+            customer.LastName,
+            customer.Email,
+            customer.PhoneNumber,
+            customer.Vehicles.Count)).ToArray();
+
+        return new PagedResponse<CustomerListItemResponse>(
+            responses,
+            page,
+            pageSize,
+            totalCount,
+            (int)Math.Ceiling(totalCount / (double)pageSize));
     }
 
     private async Task<Customer> GetRequiredCustomerAsync(

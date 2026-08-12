@@ -30,6 +30,11 @@ internal sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> log
                 "CONFLICT",
                 exception.Message,
                 null),
+            UnauthorizedException => (
+                StatusCodes.Status401Unauthorized,
+                "UNAUTHORIZED",
+                exception.Message,
+                null),
             ValidationException validationException => (
                 StatusCodes.Status400BadRequest,
                 "VALIDATION_ERROR",

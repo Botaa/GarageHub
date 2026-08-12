@@ -1,3 +1,3 @@
 # Invoices feature
 
-Invoice API hooks, generation UI and types belong here.
+Work-order invoice generation, VAT calculations, lifecycle, details and printing live here.

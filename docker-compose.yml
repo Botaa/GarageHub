@@ -8,6 +8,10 @@ services:
       ASPNETCORE_HTTP_PORTS: 8080
       ConnectionStrings__Database: Host=postgres;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
       ConnectionStrings__Redis: redis:6379
+      Jwt__Secret: ${JWT_SECRET:-garagehub-local-development-secret-at-least-32-characters}
+      SeedAdmin__Email: ${SEED_ADMIN_EMAIL:-admin@garagehub.local}
+      SeedAdmin__Password: ${SEED_ADMIN_PASSWORD:-GarageHub123!}
+      SeedDemoUsers__Enabled: ${SEED_DEMO_USERS:-true}
     ports:
       - "8080:8080"
     depends_on:

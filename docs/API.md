@@ -158,6 +158,8 @@ Refresh token visszavonása.
 
 Ügyfelek listázása.
 
+Az ügyféllista lekérdezései Redis cache-t használnak 5 perces TTL-lel. Ügyfél vagy jármű létrehozása, módosítása és archiválása új cache-verziót indít.
+
 ### Query paraméterek
 
 ```text
@@ -363,9 +365,9 @@ Időpont státusz módosítása.
 
 ---
 
-## POST /appointments/{id}/create-work-order
+## POST /work-orders
 
-Munkalap létrehozása időpontból.
+Munkalap létrehozása egy megerősített időpontból. A sikeres létrehozás az időpontot teljesítetté teszi.
 
 ---
 
@@ -381,11 +383,8 @@ Query:
 page
 pageSize
 status
-customerId
-vehicleId
 mechanicId
-from
-until
+search
 ```
 
 ---
@@ -400,16 +399,11 @@ Munkalap részletei.
 {
   "id": "uuid",
   "workOrderNumber": "WO-2026-0001",
-  "customer": {
-    "id": "uuid",
-    "name": "Kovács Péter"
-  },
-  "vehicle": {
-    "id": "uuid",
-    "licensePlate": "ABC-123",
-    "make": "Volkswagen",
-    "model": "Golf"
-  },
+  "customerId": "uuid",
+  "customerName": "Kovács Péter",
+  "vehicleId": "uuid",
+  "vehicleName": "Volkswagen Golf",
+  "licensePlate": "ABC-123",
   "reportedIssue": "Hidegen nehezen indul.",
   "diagnosis": "Akkumulátor gyenge.",
   "workPerformed": "Akkumulátor cserélve.",
@@ -419,7 +413,7 @@ Munkalap részletei.
   "laborTotal": 22500,
   "partsTotal": 42000,
   "totalAmount": 64500,
-  "items": []
+  "statusHistory": []
 }
 ```
 
@@ -433,14 +427,17 @@ Munkalap létrehozása.
 
 ```json
 {
-  "customerId": "uuid",
-  "vehicleId": "uuid",
   "appointmentId": "uuid",
   "assignedMechanicId": "uuid",
-  "reportedIssue": "Hidegen nehezen indul.",
   "mileageAtService": 185400
 }
 ```
+
+---
+
+## PUT /work-orders/{id}
+
+Diagnózis, elvégzett munka, szerelő, kilométeróra és költségadatok frissítése. Lezárt vagy törölt munkalap nem módosítható.
 
 ---
 
@@ -452,10 +449,11 @@ Munkalap státuszváltása.
 
 ```json
 {
-  "status": "ReadyForPickup",
-  "comment": "Az autó elkészült."
+  "status": "ReadyForPickup"
 }
 ```
+
+A státuszváltás auditbejegyzést hoz létre. `ReadyForPickup` állapotnál ügyfélértesítés készül.
 
 ---
 
@@ -542,11 +540,13 @@ Készletmozgás rögzítése.
 }
 ```
 
+`Usage` típusú mozgás csak munkalapon keresztül rögzíthető a `POST /work-orders/{id}/items` végponttal. A művelet egy tranzakcióban csökkenti a készletet, létrehozza a mozgásnaplót és hozzáadja a munkalaptételt.
+
 ---
 
 ## GET /inventory-items/low-stock
 
-Alacsony készletű tételek.
+Alacsony készletű tételek. A végpont Redis cache-t használ 2 perces TTL-lel; készlettétel vagy készletmennyiség módosítása azonnal új cache-verziót indít.
 
 ---
 
@@ -568,66 +568,157 @@ Beszállító létrehozása.
 
 ## GET /invoices
 
-Számlák / ajánlatok listázása.
+Számlák lapozott listázása. Admin, Manager és Receptionist szerepkörrel érhető el.
+
+### Query paraméterek
+
+- `page`
+- `pageSize`
+- `status`: `Draft`, `Issued`, `Paid` vagy `Cancelled`
+- `search`: számlaszám, munkalapszám, ügyfélnév vagy rendszám
 
 ---
 
-## POST /work-orders/{id}/invoice
+## POST /work-orders/{workOrderId}/invoice
 
-Számla generálása munkalapból.
+Pillanatfelvétel jellegű számla generálása egy árazott, nem törölt munkalapból. Egy munkalaphoz egy számla tartozhat. A munkadíj és az alkatrésztételek külön sorokként kerülnek a számlára; az alapértelmezett áfakulcsot a kliens adja meg.
+
+### Request
+
+```json
+{
+  "vatRate": 27
+}
+```
+
+### Response
+
+`201 Created`, a létrehozott számla azonosítójával.
 
 ---
 
 ## GET /invoices/{id}
 
-Számla részletei.
+Számla részletei, ügyfél- és járműadatokkal, tételsorokkal, valamint nettó, áfa- és bruttó összegekkel.
 
 ---
 
-## GET /invoices/{id}/pdf
+## PATCH /invoices/{id}/status
 
-PDF letöltése.
+Számlastátusz módosítása.
 
-Későbbi funkció.
-
----
-
-# 14. Dashboard API
-
-## GET /dashboard/manager
-
-Manager dashboard adatok.
-
-### Response
+### Request
 
 ```json
 {
-  "openWorkOrders": 12,
-  "todayAppointments": 5,
-  "lowStockItems": 3,
-  "monthlyRevenue": 1250000,
-  "workOrdersByStatus": [
-    { "status": "Open", "count": 4 },
-    { "status": "InRepair", "count": 5 }
-  ]
+  "status": "Issued"
+}
+```
+
+Engedélyezett átmenetek: `Draft -> Issued`, `Draft -> Cancelled`, `Issued -> Paid`, `Issued -> Cancelled`. A nyomtatás a webes számlarészletezőből érhető el; külön PDF végpont későbbi funkció.
+
+---
+
+# 14. Chat & Realtime API
+
+Minden aktív, bejelentkezett dolgozó közös belső műhelychatet használhat. Az üzenetek tartósan PostgreSQL-ben tárolódnak, a valós idejű továbbítást SignalR végzi.
+
+## GET /chat/messages
+
+Az utolsó üzenetek időrendi sorrendben. Az opcionális `take` paraméter 1 és 100 közé van korlátozva.
+
+---
+
+## POST /chat/messages
+
+Üzenet küldése HTTP fallbackként.
+
+```json
+{
+  "content": "Elkészült a fékalkatrész rendelése."
 }
 ```
 
 ---
 
-## GET /dashboard/mechanic
+## /hubs/staff
 
-Szerelő dashboard.
+JWT-vel védett SignalR hub. WebSocket kapcsolatnál az access token az `access_token` query paraméterben adható át.
+
+Kliens által hívható metódus:
+
+- `SendMessage({ content })`
+
+Szerver által küldött események:
+
+- `ChatMessageReceived`
+- `WorkOrderChanged`
+- `NotificationReceived`
 
 ---
 
-## GET /dashboard/receptionist
+# 15. Dashboard API
 
-Recepciós dashboard.
+## GET /dashboard
+
+Az aktuális felhasználó szerepköréhez igazított dashboard. Minden bejelentkezett dolgozó elérheti.
+
+### Response
+
+```json
+{
+  "summary": {
+    "todayAppointments": 5,
+    "activeWorkOrders": 12,
+    "readyForPickup": 2,
+    "lowStockItems": 3,
+    "monthlyRevenue": 1250000
+  },
+  "workOrdersByStatus": [
+    { "status": "Open", "count": 4 },
+    { "status": "InRepair", "count": 5 }
+  ],
+  "recentWorkOrders": [],
+  "todaySchedule": [],
+  "mechanicWorkload": [],
+  "generatedAt": "2026-08-11T10:00:00Z"
+}
+```
+
+Admin és Manager esetén a havi kifizetett bevétel és a szerelői terhelés is szerepel. Receptionist esetén a napi program és az átvehető járművek kerülnek előtérbe. Mechanic esetén csak a saját munkalapok kerülnek az összesítésbe.
 
 ---
 
-# 15. Notifications API
+# 16. Background Jobs API
+
+A Hangfire a normál PostgreSQL adatbázis külön `hangfire` sémájában tárolja a sorokat és a futási előzményeket.
+
+## POST /background-jobs/daily-report
+
+Admin által manuálisan sorba állított napi műhelyriport. A job az utolsó 24 óra munkalap-, időpont- és bevételi összesítését strukturált naplóba írja.
+
+---
+
+## POST /background-jobs/service-reminders
+
+Admin által manuálisan sorba állított éves szervizemlékeztető mock.
+
+---
+
+## POST /background-jobs/dashboard-session
+
+Adminisztrátori, 15 perces HttpOnly dashboard munkamenetet készít. Ezután a `/hangfire` felület megnyitható. A webes dashboard „Háttérfolyamatok” gombja automatikusan elvégzi ezt a lépést.
+
+Recurring feladatok Europe/Budapest időzónában:
+
+- napi riport: minden nap 18:00,
+- szervizemlékeztetők: minden nap 08:00.
+
+Amikor egy munkalap `ReadyForPickup` állapotba kerül, az ügyfélértesítés e-mail mockja automatikusan fire-and-forget jobként kerül a queue-ba.
+
+---
+
+# 17. Notifications API
 
 ## GET /notifications
 
@@ -641,7 +732,7 @@ Aktuális user értesítései.
 
 ---
 
-# 16. AI API
+# 18. AI API
 
 ## POST /ai/analyze-vehicle-issue
 
@@ -738,11 +829,19 @@ NotificationRead
 |---|---:|---:|---:|---:|
 | GET /customers | igen | igen | igen | nem |
 | POST /customers | igen | igen | igen | nem |
+| GET /vehicles | igen | igen | igen | igen |
+| POST /vehicles | igen | igen | igen | nem |
+| GET/POST /appointments | igen | igen | igen | nem |
+| GET/POST /users | igen | nem | nem | nem |
 | GET /work-orders | igen | igen | igen | saját |
+| POST /work-orders | igen | igen | igen | nem |
+| PUT /work-orders/{id} | igen | igen | igen | saját |
 | PATCH /work-orders/{id}/status | igen | igen | nem | saját |
 | GET /dashboard/manager | igen | igen | nem | nem |
 | GET /inventory-items | igen | igen | igen | igen |
 | POST /inventory-items | igen | igen | nem | nem |
+| POST /inventory-items/{id}/stock-movements | igen | igen | nem | nem |
+| POST /work-orders/{id}/items | igen | igen | nem | saját |
 
 ---
 
